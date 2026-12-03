@@ -1,0 +1,88 @@
+@startuml
+left to right direction
+skinparam packageStyle rectangle
+
+actor "Visitor" as Visitor
+actor "Administrator" as Admin
+actor "GitHub (OAuth)" as GitHub
+actor "Email Service" as Mail
+
+Admin --|> Visitor
+
+rectangle "Portfolio Website" {
+
+  ' ---------- Visitor ----------
+  usecase "View home page" as UC_Home
+  usecase "View About page" as UC_About
+  usecase "View projects" as UC_Projects
+  usecase "Download resume" as UC_Resume
+
+  usecase "Browse blog posts" as UC_BrowsePosts
+  usecase "Read blog post" as UC_ReadPost
+  usecase "Filter posts by tag" as UC_FilterTag
+
+  usecase "Browse courses" as UC_BrowseCourses
+  usecase "Read lesson" as UC_ReadLesson
+
+  usecase "Search content" as UC_Search
+  usecase "Send contact message" as UC_Contact
+  usecase "Change language" as UC_Lang
+  usecase "Change theme" as UC_Theme
+
+  ' ---------- Administrator ----------
+  usecase "Log in" as UC_Login
+  usecase "Log out" as UC_Logout
+
+  usecase "Manage blog posts" as UC_ManagePosts
+  usecase "Publish post" as UC_Publish
+  usecase "Upload image" as UC_Upload
+  usecase "Translate content (EN/DE)" as UC_Translate
+
+  usecase "Manage courses" as UC_ManageCourses
+  usecase "Manage lessons" as UC_ManageLessons
+  usecase "Manage projects" as UC_ManageProjects
+  usecase "Manage tags" as UC_ManageTags
+  usecase "Manage resume" as UC_ManageResume
+}
+
+' Visitor (Admin inherits all of these)
+Visitor --> UC_Home
+Visitor --> UC_About
+Visitor --> UC_Projects
+Visitor --> UC_Resume
+Visitor --> UC_BrowsePosts
+Visitor --> UC_ReadPost
+Visitor --> UC_BrowseCourses
+Visitor --> UC_ReadLesson
+Visitor --> UC_Search
+Visitor --> UC_Contact
+Visitor --> UC_Lang
+Visitor --> UC_Theme
+
+' Administrator only
+Admin --> UC_Login
+Admin --> UC_Logout
+Admin --> UC_ManagePosts
+Admin --> UC_ManageCourses
+Admin --> UC_ManageLessons
+Admin --> UC_ManageProjects
+Admin --> UC_ManageTags
+Admin --> UC_ManageResume
+
+' Relationships between use cases
+UC_FilterTag ..> UC_BrowsePosts : <<extend>>
+UC_Publish ..> UC_ManagePosts : <<extend>>
+UC_Upload ..> UC_ManagePosts : <<extend>>
+UC_ManagePosts ..> UC_Translate : <<include>>
+UC_ManageCourses ..> UC_Translate : <<include>>
+
+' Secondary actors (external systems)
+UC_Login --> GitHub
+UC_Contact --> Mail
+
+note right of Admin
+  All admin use cases
+  require "Log in"
+end note
+
+@enduml
