@@ -1,0 +1,321 @@
+Issue Id,Issue Type,Summary,Parent,Labels,Labels,Description
+1,Epic,Planning and Design,,epic,planning,"Requirements, diagrams, wireframes, architecture decisions and threat model before writing code."
+2,Epic,Project Setup and Docker,,epic,setup,"Next.js project, code quality tooling, Docker dev environment, database schema."
+3,Epic,CI/CD and Deployment,,epic,devops,"GitHub Actions pipelines, hardened Hetzner server, Caddy, automated deploys, backups, monitoring."
+4,Epic,UI Foundation,,epic,frontend,"Design system, light/dark mode, EN/DE internationalisation, layout."
+5,Epic,Public Pages,,epic,frontend,"Home, About, legal pages, error pages."
+6,Epic,Auth and Admin,,epic,backend,"Admin login with GitHub, authorisation guard, admin shell."
+7,Epic,Blog,,epic,fullstack,"Post model, admin editor, Markdown + Shiki rendering, image upload, public blog."
+8,Epic,Courses and Projects,,epic,fullstack,"Courses with ordered lessons, projects portfolio."
+9,Epic,SEO and Performance,,epic,seo,"Metadata, sitemap, hreflang, JSON-LD, OG images, RSS, Lighthouse CI."
+10,Epic,Search,,epic,fullstack,"Search behind a SearchProvider interface, PostgreSQL full-text search first."
+11,Epic,Security and Quality,,epic,security,"OWASP hardening, security headers, rate limiting, audit log, analytics, accessibility, e2e tests."
+12,Epic,Launch and Devlog,,epic,devlog,"Weekly build-in-public devlog posts and the launch."
+13,Epic,Later (after MVP),,epic,backlog,"Features planned after launch."
+101,Task,Set up Jira and GitHub and write the project vision,1,sprint-1,day-01,"Goal: have the tools ready and a written scope.
+Do:
+- Import this CSV into a Jira Scrum project, create Sprint 1-8 and move issues by their sprint label
+- Install the free GitHub for Jira app so branches and commits named with the issue key appear in Jira
+- Create a PUBLIC GitHub repo (free Actions minutes, free CodeQL, recruiters can see it)
+- Write README.md: vision, target readers (recruiters, learners), MVP features, out-of-scope features
+Done when: board shows Sprint 1, repo exists, README has an MVP list.
+Learn: scoping, Jira-GitHub integration."
+102,Task,Draw the use case diagram,1,sprint-1,day-02,"Goal: know every action each actor can do before designing anything.
+Do:
+- Actors: Visitor, Admin (you), plus external systems (GitHub OAuth, search engine crawler)
+- List use cases per actor (read post, read lesson, search, switch language/theme, download CV, send contact message, log in, create/edit/publish post, manage course, upload image, view analytics...)
+- Use include/extend only where it really helps
+- Draw in draw.io or PlantUML and save in docs/diagrams/
+Done when: diagram committed and sent to Claude for review.
+Learn: UML use case notation, requirements thinking."
+103,Task,Draw the class diagram and ERD,1,sprint-1,day-03,"Goal: database structure designed by you, not generated.
+Do:
+- Start from the use cases: every noun that must be stored becomes a candidate entity
+- Decide how translations are stored (one row per locale?) so Arabic can be added without schema changes
+- Decide: draft/published status, publishedAt, slug uniqueness (per locale?), lesson order, tags, media, audit log
+- Mark primary keys, foreign keys, unique constraints and which columns need indexes
+Done when: class diagram + ERD in docs/diagrams/ and reviewed by Claude.
+Learn: normalisation, relationships (1:n, n:m), constraints."
+104,Task,Create wireframes and design tokens in Figma,1,sprint-1,day-04,"Goal: know what you build before building it.
+Do:
+- Wireframes (mobile + desktop): Home, Blog list, Post, Course overview, Lesson, About, Search dialog, Admin post editor
+- Define tokens: colours for light and dark (check WCAG AA contrast), font sizes, spacing, radius
+Done when: Figma file linked in README.
+Learn: mobile-first design, accessible colour contrast."
+105,Task,Write ADRs and a light threat model,1,sprint-1,day-05,"Goal: document decisions like a professional team.
+Do:
+- docs/adr/ with ADR-001 Next.js, ADR-002 PostgreSQL over MySQL, ADR-003 Drizzle over Prisma, ADR-004 Hetzner + Docker over managed cloud, ADR-005 Markdown storage + Shiki
+- Each ADR: context, decision, alternatives, consequences
+- docs/security.md: list assets (admin account, DB, server), attackers, and map each OWASP Top 10 category to a planned control
+- Folder structure plan (app/, features/, lib/, db/)
+Done when: ADRs and security.md committed.
+Learn: ADRs, threat modelling, OWASP Top 10."
+106,Task,Devlog 1 on LinkedIn: why I am building this,12,sprint-1,day-05,"Short LinkedIn post (DE or EN): the idea, the stack, a photo of the use case diagram. Later copy it into the Build Log on the website."
+107,Task,Initialise Next.js with code quality tooling,2,sprint-2,day-06,"Goal: clean, strict project base.
+Do:
+- create-next-app with TypeScript, App Router, Tailwind, ESLint
+- tsconfig strict, Prettier, .editorconfig
+- Husky + lint-staged (lint and format on commit), commitlint with Conventional Commits
+- PR template with a checklist (tests, security, a11y), branch protection on main (PR required, CI must pass)
+- Branch naming: feat/KEY-123-short-name
+Done when: first PR merged through the protected main branch.
+Learn: tooling, Conventional Commits, branch protection."
+108,Task,Docker dev environment with PostgreSQL,2,sprint-2,day-07,"Goal: one command starts the whole dev stack.
+Do:
+- docker-compose.yml with postgres (named volume, healthcheck, port bound to 127.0.0.1 only)
+- .env.example committed, .env ignored
+- Validate env vars with Zod at startup (app crashes early if config is wrong)
+- Multi-stage Dockerfile for the app: Next.js standalone output, non-root user, pinned base image
+Done when: docker compose up starts DB, app image builds locally.
+Learn: Docker layers, volumes, healthchecks, 12-factor config."
+109,Task,Drizzle schema first migration and seed,2,sprint-2,day-08,"Goal: your class diagram becomes real tables.
+Do:
+- Install drizzle-orm + drizzle-kit, write schema from your ERD
+- Generate migration, READ the generated SQL, then apply it
+- Seed script with sample posts in EN and DE
+- db/ folder: schema, client, migrations, seed
+Done when: tables exist and seed runs; migration SQL committed.
+Learn: SQL migrations, constraints, indexes."
+110,Task,CI pipeline in GitHub Actions,3,sprint-2,day-09,"Goal: every PR is checked automatically.
+Do:
+- Workflow on pull_request: npm ci, lint, typecheck, unit tests, next build, docker build
+- Cache npm, pin actions to a commit SHA
+- Enable Dependabot (npm, docker, github-actions), CodeQL, secret scanning + push protection
+Done when: a PR shows green checks; a failing lint blocks merge.
+Learn: CI concepts, supply-chain security (OWASP A03)."
+111,Task,Rent and harden the server,3,sprint-2,day-10,"Goal: a secure, cheap production server.
+Do:
+- Buy domain, put DNS on Cloudflare (free)
+- Hetzner cloud VPS (smallest x86/ARM with 4 GB RAM), Ubuntu LTS
+- New sudo user, SSH key login only, disable root and password login
+- ufw (allow 22, 80, 443), fail2ban, unattended-upgrades
+- Install Docker. WARNING: Docker published ports bypass ufw, so never publish the DB port
+Done when: you log in with key only; nmap shows only 22, 80, 443.
+Learn: Linux server hardening."
+112,Task,Devlog 2: project setup,12,sprint-2,day-10,"LinkedIn post: CI pipeline screenshot, what you learned about Docker or Drizzle."
+113,Task,Production compose with Caddy and CD pipeline,3,sprint-3,day-11,"Goal: merge to main = deployed automatically (walking skeleton).
+Do:
+- docker-compose.prod.yml: app, postgres, caddy (automatic HTTPS)
+- Workflow on push to main: build image, push to GHCR, SSH to server, run migrations, docker compose up -d
+- Secrets only in GitHub Actions secrets and server .env (chmod 600)
+- Deploy user with limited rights
+Done when: hello world page live over HTTPS on your domain.
+Learn: CD, reverse proxy, TLS, secrets management."
+114,Task,Backups and uptime monitoring,3,sprint-3,day-12,"Goal: you can lose the server and recover.
+Do:
+- Nightly pg_dump (compressed) via cron container, upload to Cloudflare R2 free tier, keep 14 days
+- Also back up uploaded media volume
+- TEST A RESTORE into a fresh local container and write the steps in docs/runbook.md
+- UptimeRobot (free) on the homepage, alert by email
+Done when: restore tested and documented.
+Learn: backup strategy, runbooks."
+115,Task,Design system: Tailwind tokens shadcn/ui and fonts,4,sprint-3,day-13,"Goal: consistent UI from your Figma tokens.
+Do:
+- Tokens as CSS variables (light and dark), mapped in Tailwind
+- shadcn/ui init, add Button, Card, Dialog, Input
+- next/font so fonts are self-hosted (no Google Fonts CDN, GDPR)
+Done when: a /styleguide dev page shows all base components.
+Learn: design tokens, CSS variables."
+116,Task,Light and dark mode,4,sprint-3,day-14,"Goal: theme switch without flash.
+Do:
+- next-themes with system default, toggle in header
+- Check contrast in both themes
+- Playwright test: toggle changes the html class and persists after reload
+Done when: no flash of wrong theme on reload.
+Learn: hydration, prefers-color-scheme."
+117,Task,Multi-language EN and DE with next-intl,4,sprint-3,day-15,"Goal: /en and /de routes, ready for Arabic later.
+Do:
+- next-intl routing, messages/en.json and messages/de.json
+- Locale switcher that keeps the current page
+- Use logical CSS properties (ms-, me-, ps-, pe-) from now on so RTL Arabic works later
+- Set lang attribute on html
+Done when: every page works in both languages.
+Learn: i18n routing, RTL preparation."
+118,Task,Devlog 3: first deploy live,12,sprint-3,day-15,"LinkedIn post: the site is live with HTTPS and automatic deploys; share what happens when you merge to main."
+119,Task,Layout: header navigation footer mobile menu,4,sprint-4,day-16,"Goal: accessible shell for every page.
+Do:
+- Header with nav, language switcher, theme toggle, search button placeholder
+- Mobile menu usable with keyboard only (focus trap, Escape closes, aria-expanded)
+- Skip-to-content link, footer with legal links and social links
+Done when: whole layout usable with keyboard only.
+Learn: accessibility basics (WCAG, BFSG)."
+120,Task,Home page,5,sprint-4,day-17,"Goal: a page that sells you in 10 seconds.
+Do:
+- Hero: title, location, Open to work badge, buttons Download CV and Contact
+- Sections with placeholders: featured projects, latest posts, latest courses, tech stack
+- Server Components only, no client JS unless needed
+Done when: matches wireframe in EN and DE, Lighthouse > 90.
+Learn: Server vs Client Components."
+121,Task,About page,5,sprint-4,day-18,"Goal: your story for recruiters.
+Do:
+- Bio, timeline (Marrakesch, Ausbildung in Bremen, Hamburg), skills, GitHub and LinkedIn links, CV PDF download
+- No phone number or home address on the public site
+Done when: content written in EN and DE.
+Learn: writing for recruiters."
+122,Task,Legal pages and error pages,5,sprint-4,day-19,"Goal: legally safe German website.
+Do:
+- Impressum and Datenschutz pages (DE + EN), linked in footer
+- Mention hosting (Hetzner), Cloudflare, analytics (cookie-less)
+- Custom not-found and error pages that never show stack traces
+Done when: pages live; error page tested.
+Learn: German legal requirements, OWASP A10 (exception handling)."
+123,Task,Testing foundation: Vitest and Playwright in CI,11,sprint-4,day-20,"Goal: tests run on every PR.
+Do:
+- Vitest for unit tests of lib/ helpers (slug, reading time)
+- Playwright e2e: home loads, language switch, theme toggle, mobile menu
+- Run Playwright in CI against the docker build
+Done when: CI runs both and fails on a broken test.
+Learn: testing pyramid."
+124,Task,Devlog 4: accessibility and i18n,12,sprint-4,day-20,"LinkedIn post: what you learned about keyboard accessibility or i18n (German readers like this topic since BFSG)."
+125,Task,Authentication with Better Auth and GitHub,6,sprint-5,day-21,"Goal: only you can log in.
+Do:
+- Better Auth with Drizzle adapter, GitHub OAuth provider
+- Allowlist by GitHub numeric user ID (not username, usernames can change)
+- Cookies: httpOnly, secure, sameSite=lax; sessions expire
+- Log successful and failed logins
+Done when: you can log in, any other GitHub account is rejected.
+Learn: OAuth flow, sessions (OWASP A07)."
+126,Task,Authorization guard and admin shell,6,sprint-5,day-22,"Goal: no admin action works without a valid admin session.
+Do:
+- requireAdmin() helper called inside EVERY server action and route handler, not only in middleware/proxy (server actions are public POST endpoints)
+- Admin layout with sidebar, noindex metadata, Disallow /admin in robots
+- Tests: calling an admin action without session returns 401/redirect
+Done when: tests prove access control.
+Learn: OWASP A01 Broken Access Control, defence in depth."
+127,Task,Post repository and service layer,7,sprint-5,day-23,"Goal: clean architecture for content.
+Do:
+- features/posts/: post.repository.ts (Drizzle only here), post.service.ts (business rules), post.schema.ts (Zod DTOs)
+- Service receives the repository through its constructor (dependency injection)
+- Unit tests for the service with an in-memory fake repository
+Done when: create/update/publish/list covered by unit tests.
+Learn: Repository pattern, Service layer, DI, SOLID."
+128,Task,Admin post editor with MDXEditor,7,sprint-5,day-24,"Goal: write posts comfortably.
+Do:
+- Post list (status, locale, updated), create/edit form
+- MDXEditor in Markdown mode: headings, lists, tables, links, images, code blocks with language
+- EN/DE tabs per post, draft/published, slug generated and editable
+- Validate everything with Zod on the server
+Done when: you can create and publish a bilingual post.
+Learn: forms with Server Actions, validation."
+129,Task,Markdown rendering pipeline with Shiki,7,sprint-5,day-25,"Goal: VitePress-quality code blocks with zero client JS.
+Do:
+- unified: remark-parse, remark-gfm, remark-rehype, rehype-sanitize, rehype-pretty-code (Shiki, light + dark themes), rehype-slug
+- Render HTML on save and store it (cache), do not render on every request
+- Store plain Markdown, never execute MDX from the database
+- Small client component: copy-code button
+Done when: code blocks highlight in both themes, a script tag in Markdown is removed.
+Learn: Adapter pattern, XSS prevention (OWASP A05)."
+130,Task,Devlog 5: first post published on my own site,12,sprint-5,day-25,"Publish the devlog as a real post on your site for the first time; share on LinkedIn with a link."
+131,Task,Secure image upload,7,sprint-6,day-26,"Goal: uploads that cannot be abused.
+Do:
+- Admin only, size limit, check file type by magic bytes (not extension)
+- Re-encode with sharp to WebP/AVIF (strips metadata and hidden payloads)
+- Random file names, store in a Docker volume behind a StorageProvider interface (local now, R2 later)
+- Save a media row (alt text required)
+Done when: uploading a renamed .exe fails, images show via next/image.
+Learn: Strategy pattern, upload security."
+132,Task,Public blog pages and cache revalidation,7,sprint-6,day-27,"Goal: fast, cached blog.
+Do:
+- Blog list with pagination and tag filter, post page with reading time and table of contents
+- Static rendering + revalidateTag when a post is published or edited
+- Simple domain events: postPublished triggers cache revalidation (later also search index)
+Done when: publishing in admin updates the public page within seconds.
+Learn: Observer pattern, ISR and caching."
+133,Task,Courses and lessons: data and admin,8,sprint-6,day-28,"Goal: manage a course made of ordered lessons.
+Do:
+- Repository + service for courses and lessons (reuse the post rendering pipeline)
+- Admin: create course, add lessons, change order, publish
+Done when: a course with 3 lessons exists in EN and DE.
+Learn: ordering, transactions."
+134,Task,Public course pages,8,sprint-6,day-29,"Goal: readable courses.
+Do:
+- Course overview with lesson list, lesson page with sidebar, previous/next navigation
+- Breadcrumbs
+Done when: a visitor can go through a course in order.
+Learn: nested dynamic routes."
+135,Task,Projects: admin and public,8,sprint-6,day-30,"Goal: show your projects.
+Do:
+- Project entity: title, description per locale, tech stack, GitHub URL, live URL, image, featured flag
+- Admin CRUD, featured projects on Home, full list on About
+Done when: 3 real projects listed, including this website.
+Learn: reuse of your own patterns."
+136,Task,Devlog 6: build log category,12,sprint-6,day-30,"Create the Build Log tag/category, move devlogs 1-4 from LinkedIn onto the site, link it from Home."
+137,Task,SEO metadata sitemap robots and JSON-LD,9,sprint-7,day-31,"Goal: Google understands every page.
+Do:
+- generateMetadata per page: title, description, canonical, hreflang alternates (en, de, x-default)
+- sitemap.ts with published content only, robots.ts (disallow /admin and /api)
+- JSON-LD: Person (About), BlogPosting, Course, BreadcrumbList
+Done when: Rich Results Test passes for a post.
+Learn: technical SEO."
+138,Task,OG images RSS and Search Console,9,sprint-7,day-32,"Goal: good previews when shared on LinkedIn.
+Do:
+- Dynamic Open Graph images with next/og
+- RSS feed per locale
+- Verify domain in Google Search Console and submit sitemap
+Done when: LinkedIn Post Inspector shows a proper preview.
+Learn: Open Graph."
+139,Task,Search backend: SearchProvider and PostgreSQL full-text search,10,sprint-7,day-33,"Goal: fast search with no extra service (cost 0).
+Do:
+- SearchProvider interface: search(query, locale), index(doc), remove(id)
+- PostgresSearchProvider: tsvector column per translation using german/english config, GIN index, ranking
+- Route handler with Zod validation, result limit and rate limiting
+Done when: search for a German word finds its inflected forms.
+Learn: Strategy pattern, full-text search."
+140,Task,Search UI with keyboard shortcut,10,sprint-7,day-34,"Goal: Ctrl+K search like docs sites.
+Do:
+- Dialog opened by button and Ctrl/Cmd+K, debounce input, arrow keys + Enter
+- Show title, type (post/lesson), snippet with highlighted match
+- Playwright test
+Done when: search works with keyboard only.
+Learn: accessible combobox pattern."
+141,Task,Performance audit and Lighthouse CI,9,sprint-7,day-35,"Goal: green Core Web Vitals and no regressions.
+Do:
+- Lighthouse on Home, post, lesson (mobile); bundle analyzer
+- Fix LCP image priority, remove unneeded client JS, check font loading
+- Cache-Control headers for static assets, Cloudflare cache rules
+- Lighthouse CI in GitHub Actions with budgets (fail if score drops)
+Done when: scores > 95 and enforced in CI.
+Learn: LCP, INP, CLS."
+142,Task,Devlog 7: SEO and performance,12,sprint-7,day-35,"Post with before/after Lighthouse scores."
+143,Task,Security headers and Content Security Policy,11,sprint-8,day-36,"Goal: browser-level protection.
+Do:
+- CSP with nonces, HSTS, X-Content-Type-Options, Referrer-Policy, Permissions-Policy, frame-ancestors none
+- Disable x-powered-by
+- Check with securityheaders.com and Mozilla Observatory
+Done when: grade A or better.
+Learn: OWASP A02 Security Misconfiguration."
+144,Task,Rate limiting contact form and audit log,11,sprint-8,day-37,"Goal: abuse protection and traceability.
+Do:
+- Rate limit login, contact and search (in-memory or Postgres table, keyed by IP)
+- Contact form: Zod validation, honeypot field, send with Resend free tier, store minimal data
+- audit_log table: who, what, when for every admin create/update/delete/publish
+Done when: 20 fast requests get HTTP 429; admin actions appear in audit log.
+Learn: OWASP A06 and A09."
+145,Task,Self-hosted Umami analytics,11,sprint-8,day-38,"Goal: visitor insight without cookies.
+Do:
+- Umami container using the same Postgres server (separate database and user)
+- Served through Caddy on a subdomain, script loaded from your own domain
+- Update Datenschutz page
+Done when: page views visible, no cookie set.
+Learn: privacy by design (GDPR)."
+146,Task,Accessibility checks and full e2e suite,11,sprint-8,day-39,"Goal: confidence before launch.
+Do:
+- axe-core checks in Playwright for main pages
+- e2e for the admin flow: log in (test account in CI), create, publish, appears in blog, found by search
+- Fix all issues found
+Done when: suite green in CI.
+Learn: end-to-end testing of real flows."
+147,Task,Launch checklist and go-live,12,sprint-8,day-40,"Goal: launch with confidence.
+Do:
+- Go through docs/security.md OWASP list item by item
+- Restore-from-backup test again, update runbook
+- Content ready: About, 3 projects, at least 3 blog posts, 1 short course
+- Add website link to CV, LinkedIn Featured section, GitHub profile
+Done when: launched and announced.
+Learn: release management."
+148,Task,Devlog 8: how I built my website (launch post),12,sprint-8,day-40,"Long post on the site + LinkedIn: architecture diagram, stack, lessons learned, link to the public repo."
+149,Task,Meilisearch SearchProvider,13,backlog,later,"Implement MeilisearchSearchProvider behind the existing interface; switch with an env var. Only if Postgres search is not enough."
+150,Task,Arabic language and RTL layout,13,backlog,later,"Add ar locale, dir=rtl on html, test layout with logical CSS properties, Arabic font via next/font."
+151,Task,Admin analytics dashboard,13,backlog,later,"Show Umami stats (views, top pages, referrers, countries) inside the admin using the Umami API, server-side only."
+152,Task,Public roadmap page from Jira,13,backlog,later,"Read issues via the Jira REST API on the server (API token never sent to the browser), cache for 1 hour, show Done / In progress / Next on a Roadmap page."
+153,Task,Monthly maintenance routine,13,backlog,later,"Merge Dependabot PRs, update base images, check backups, review audit log and failed logins."
