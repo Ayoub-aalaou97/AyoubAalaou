@@ -1,12 +1,33 @@
 # Pull Requests, CI and Branch Protection
 
-A learning guide for AA-22. It explains the three pieces that make `main` safe, and
+A learning guide for AA-20. It explains the three pieces that make `main` safe, and
 how they work together:
 
 1. **PR template:** a checklist that GitHub puts into every new pull request.
 2. **CI workflow:** GitHub Actions runs lint, format check, type check and build on every PR.
 3. **Branch protection (ruleset):** GitHub refuses changes to `main` unless they come
    through a PR whose CI is green.
+
+Plus a fourth, smaller one: **branch naming** (`feat/AA-123-short-name`), checked
+before every push and in CI (section 6).
+
+### AA-20 at a glance
+
+| Ticket says                                                 | Where it lives                                                                                                 |
+| ----------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| Prettier, EditorConfig, strict TS                           | `.prettierrc.json`, `.editorconfig`, `tsconfig.json`                                                           |
+| Husky + lint-staged, commitlint                             | `.husky/`, `lint-staged.config.mjs`, `commitlint.config.mjs` (see `git-hooks-husky-lint-staged-commitlint.md`) |
+| PR template with checklist                                  | `.github/pull_request_template.md` (section 2)                                                                 |
+| Branch protection (PR required, CI must pass)               | `.github/workflows/ci.yml` (section 3) + GitHub ruleset (section 4)                                            |
+| Branch naming `feat/KEY-123-short-name`                     | `scripts/check-branch-name.mjs`, `.husky/pre-push`, CI step (section 6)                                        |
+| **Done when:** first PR merged through the protected main   | PR #1 merged with squash; true once the ruleset was active _before_ the merge                                  |
+| **Learn:** tooling, Conventional Commits, branch protection | this guide + the git hooks guide; the self-check questions in section 10                                       |
+
+> **Key mix-up:** the first commits of this ticket (`80ace77`, PR #1) say `AA-22`, but the
+> ticket is **AA-20**. Jira links commits by the key in the message, so those commits show
+> up on AA-22 instead. `main` is protected, so they stay as they are (rewriting shared
+> history is worse than a wrong key). Every new branch, commit and PR for this ticket uses
+> `AA-20`.
 
 ---
 
@@ -425,7 +446,129 @@ tools can later generate a changelog from `feat` and `fix` commits automatically
 
 ---
 
-## 6. The full flow, from Jira ticket to `main`
+## 6. Branch naming: `type/AA-123-short-name`
+
+### The rule
+
+```
+feat/AA-31-blog-list
+│    │     │
+│    │     └─ short name: lowercase words joined with "-"
+│    └─────── Jira key: AA-<number>
+└──────────── type: the same types as Conventional Commits
+```
+
+Allowed types: `feat`, `fix`, `chore`, `docs`, `style`, `refactor`, `perf`, `test`,
+`build`, `ci`, `revert`.
+
+| Branch name                         | Valid? | Why                                    |
+| ----------------------------------- | ------ | -------------------------------------- |
+| `feat/AA-31-blog-list`              | ✅     |                                        |
+| `fix/AA-58-contact-form-validation` | ✅     |                                        |
+| `chore/AA-22-husky-commitlint`      | ✅     |                                        |
+| `Feature/AA-31-blog`                | ❌     | `Feature` isn't a type (and uppercase) |
+| `feat/blog-list`                    | ❌     | no Jira key                            |
+| `AA-31-blog`                        | ❌     | no type                                |
+| `feat/AA-31_blog_list`              | ❌     | `_` instead of `-`                     |
+| `feat/AA-31-Blog-List`              | ❌     | uppercase                              |
+| `feat/AA-31-blog--list`             | ❌     | empty word between `--`                |
+
+Exceptions: `main`, and `dependabot/...` (branches GitHub's dependency bot creates).
+
+### Why bother?
+
+- **Jira links it automatically.** When a branch, commit or PR title contains `AA-31`,
+  Jira (with the GitHub integration) shows it on the ticket.
+- **The type matches the commit:** branch `feat/AA-31-blog-list` → commit/PR title
+  `feat(AA-31): add blog list page`. Easy to see what a branch is about in
+  `git branch -a` or on GitHub.
+- **Lowercase and `-` only:** no problems with case-insensitive file systems (Windows,
+  macOS) or with characters that need quoting in the shell.
+
+### How it's enforced
+
+GitHub can enforce branch names in a ruleset ("Restrict branch names"), but only on
+GitHub Enterprise plans. So we check it ourselves, in two places, with **one script**:
+
+**`scripts/check-branch-name.mjs`** holds the rule (a regular expression):
+
+```js
+const PATTERN = new RegExp(`^(${TYPES.join('|')})/AA-[0-9]+-[a-z0-9]+(-[a-z0-9]+)*$`)
+```
+
+Read it piece by piece:
+
+| Part             | Means                                      |
+| ---------------- | ------------------------------------------ |
+| `^` … `$`        | the whole name must match, not just a part |
+| `(feat\|fix\|…)` | one of the types                           |
+| `/AA-`           | a slash, then the literal Jira project key |
+| `[0-9]+`         | one or more digits                         |
+| `-[a-z0-9]+`     | a dash and the first word                  |
+| `(-[a-z0-9]+)*`  | zero or more further `-word` parts         |
+
+**1. Locally: `.husky/pre-push`.** Git runs this hook before `git push` sends anything.
+Git gives the hook one line per branch being pushed, on standard input:
+
+```
+refs/heads/feat/AA-31-blog-list 3f2a… refs/heads/feat/AA-31-blog-list 0000…
+<local ref>                     <sha> <remote ref>                    <sha>
+```
+
+The hook reads each line, cuts off `refs/heads/` and calls the script with the name
+the branch will have on GitHub. Tags and branch deletions are skipped.
+
+Why pre-push and not pre-commit? You may commit to a badly named branch locally, and
+rename it later. What matters is the name that reaches GitHub.
+
+**2. On GitHub: CI step "Check branch name".** It runs before `npm ci` (the script
+needs no packages, so a bad name fails within seconds). The branch name comes from
+`github.head_ref` through `env:`, same script-injection rule as the PR title: a branch
+can be named `x;curl…|sh` too.
+
+### Example
+
+```powershell
+git switch -c my_new_feature
+git commit --allow-empty -m "feat(AA-40): test"
+git push -u origin my_new_feature
+```
+
+```
+✖ Invalid branch name: "my_new_feature"
+
+  Expected:  type/AA-<number>-short-name
+  ...
+  Rename the current branch:  git branch -m feat/AA-<number>-short-name
+error: failed to push some refs to 'https://github.com/...'
+```
+
+Fix it:
+
+```powershell
+git branch -m feat/AA-40-project-filter
+git push -u origin feat/AA-40-project-filter
+```
+
+If the bad name already reached GitHub (e.g. pushed with `--no-verify`), rename it
+locally as above, push the new name, then delete the old one on GitHub:
+
+```powershell
+git push origin --delete my_new_feature
+```
+
+Test the script on its own anytime:
+
+```powershell
+node scripts/check-branch-name.mjs feat/AA-31-blog-list
+node scripts/check-branch-name.mjs
+```
+
+The second line, without an argument, checks the branch you're on.
+
+---
+
+## 7. The full flow, from Jira ticket to `main`
 
 Example ticket: **AA-31 Blog list page**.
 
@@ -434,7 +577,7 @@ Example ticket: **AA-31 Blog list page**.
 git switch main
 git pull
 
-# 2. One branch per ticket: type/KEY-short-description
+# 2. One branch per ticket: type/AA-123-short-name (section 6)
 git switch -c feat/AA-31-blog-list
 
 # 3. Work and commit (Husky checks each commit)
@@ -465,7 +608,7 @@ git branch -d feat/AA-31-blog-list
 
 ---
 
-## 7. Troubleshooting
+## 8. Troubleshooting
 
 | Problem                                              | Cause and fix                                                                                        |
 | ---------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
@@ -477,16 +620,20 @@ git branch -d feat/AA-31-blog-list
 | Merge button says "This branch is out-of-date"       | Click **Update branch**; CI runs again.                                                              |
 | Can't find "Rulesets" / ruleset not enforced         | Private repo on a free plan. Make the repo public or upgrade.                                        |
 | Workflow doesn't run at all                          | File must be in `.github/workflows/` and end with `.yml`; YAML indentation must be spaces.           |
+| `git push` fails with "Invalid branch name"          | Rename: `git branch -m feat/AA-<number>-short-name`, then push again (section 6).                    |
+| CI "Check branch name" fails on an open PR           | GitHub can't rename a PR's branch. Push under a good name, open a new PR, close the old one.         |
 
 ---
 
-## 8. Cheat sheet
+## 9. Cheat sheet
 
 ```text
 .github/pull_request_template.md   -> pre-filled PR description (not enforced)
-.github/workflows/ci.yml           -> job "ci": PR title, lint, format, typecheck, build
+.github/workflows/ci.yml           -> job "ci": branch name, PR title, lint, format, typecheck, build
 .nvmrc                             -> Node version for CI, nvm and Docker
 npm run typecheck                  -> next typegen && tsc --noEmit
+scripts/check-branch-name.mjs      -> rule for type/AA-123-short-name
+.husky/pre-push                    -> runs that rule before every git push
 
 Ruleset "Protect main":
   PR required (0 approvals) + status check "ci" + up to date
@@ -494,9 +641,37 @@ Ruleset "Protect main":
 
 Never:   ${{ github.event.* }} directly inside run:   -> use env:
 Never:   push straight to main                         -> GitHub refuses now
+
+Branch:  feat/AA-31-blog-list
+Commit:  feat(AA-31): add blog list page
+PR:      feat(AA-31): add blog list page   -> squash -> one commit on main
 ```
 
-## 9. Links
+## 10. Check what you learned
+
+Try to answer these without looking. The answer is in the section in brackets.
+
+**Tooling**
+
+1. Name two ways Husky checks can be skipped, and what stops broken code anyway. (1)
+2. Why does CI use `npm ci` instead of `npm install`? (3)
+3. Why does `npm run typecheck` run `next typegen` first? (3)
+4. What does `permissions: contents: read` protect against? (3)
+
+**Conventional Commits**
+
+5. Which part of a PR ends up as the commit message on `main` with squash merge? (5)
+6. Is `Feat(AA-31): Add page.` valid? What's wrong? (git hooks guide)
+7. Branch `fix/AA-58-contact-form`: what's a matching PR title? (6)
+
+**Branch protection**
+
+8. Why are required approvals set to 0, and what still protects `main`? (4)
+9. What happens if the required check is named `build` but the job id is `ci`? (4)
+10. PR A and PR B are both green; you merge A. Why must B update and re-run CI? (4)
+11. Why is `${{ github.head_ref }}` passed through `env:`? (3, 6)
+
+## 11. Links
 
 - About pull request templates: https://docs.github.com/en/communities/using-templates-to-encourage-useful-issues-and-pull-requests/creating-a-pull-request-template-for-your-repository
 - About rulesets: https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/about-rulesets

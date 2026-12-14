@@ -1,4 +1,4 @@
-# Minimal CI for AA-22: gives branch protection a check to wait for.
+# Minimal CI for AA-20: gives branch protection a check to wait for.
 # The CI pipeline task in Sprint 2 extends this job with unit tests and a Docker build.
 name: CI
 
@@ -33,6 +33,13 @@ jobs:
         with:
           node-version-file: .nvmrc
           cache: npm
+
+      # Runs before npm ci: needs no packages, so a bad name fails in seconds.
+      - name: Check branch name
+        if: github.event_name == 'pull_request'
+        env:
+          BRANCH: ${{ github.head_ref }} # through env, same injection rule as the PR title
+        run: node scripts/check-branch-name.mjs "$BRANCH"
 
       - name: Install dependencies
         run: npm ci

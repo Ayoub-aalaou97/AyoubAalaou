@@ -1,0 +1,11 @@
+# Git gives this hook one line per pushed ref on stdin:
+#   <local ref> <local sha> <remote ref> <remote sha>
+# We check the name each branch will have on GitHub (the remote ref).
+while read -r local_ref local_sha remote_ref remote_sha; do
+  # Deleting a remote branch (git push origin --delete x) is always allowed.
+  [ "$local_ref" = "(delete)" ] && continue
+
+  case "$remote_ref" in
+    refs/heads/*) node scripts/check-branch-name.mjs "${remote_ref#refs/heads/}" || exit 1 ;;
+  esac
+done

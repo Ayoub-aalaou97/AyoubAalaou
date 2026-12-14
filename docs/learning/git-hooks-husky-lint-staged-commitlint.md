@@ -1,6 +1,6 @@
 # Git hooks: Husky, lint-staged and commitlint
 
-Learning notes for Jira task **AA-22** (code quality tooling).
+Learning notes for Jira task **AA-20** (code quality tooling).
 
 **Goal:** bad code and bad commit messages are stopped _on my PC_, before they ever reach GitHub.
 
@@ -409,7 +409,7 @@ npm run format:check
 git config core.hooksPath     # → .husky/_
 ```
 
-### Files added in AA-22
+### Files added in AA-20
 
 | File                     | Purpose                                  |
 | ------------------------ | ---------------------------------------- |
